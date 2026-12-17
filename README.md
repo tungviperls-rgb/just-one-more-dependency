@@ -6,9 +6,9 @@
 
 ## Entry
 
-> Just one more build tool: nine platform binaries, eight for computers we'll never own.
+> Just one more: it already works via hoisting; this just makes our relationship official.
 
-One line, 86 characters, 86 bytes (gate: 1-200 characters and at most 200 bytes).
+One line, 88 characters, 88 bytes (gate: 1-200 characters and at most 200 bytes).
 
 ## Run
 
@@ -22,8 +22,9 @@ Writes the entry plus a trailing newline to `$MAKEFUN_OUTPUT_DIR/entry.txt`
 ## How it works
 
 `main.py` (Python standard library only) holds the entry as a constant,
-validates that it is a single line within the character and byte gate,
-then writes it to the output directory and echoes it.
+validates that it is a single line within the character and byte gate
+(with a safety margin), then writes it to the output directory and
+echoes it.
 
 ## License
 
