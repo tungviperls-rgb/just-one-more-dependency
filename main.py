@@ -1,42 +1,46 @@
 #!/usr/bin/env python3
-"""Write the one-line entry for the "Just One More Dependency" bounty.
+"""Entry for the make.fun bounty "Just One More Dependency".
 
-The program is intentionally dependency-free: it writes a single line to
-``entry.txt`` inside ``$MAKEFUN_OUTPUT_DIR`` (falling back to ``/output``,
-then to the current directory when neither is writable/available) and also
-prints the same line to stdout.
-
-Only the Python standard library is used.
+Writes the one-line entry to $MAKEFUN_OUTPUT_DIR/entry.txt
+(falling back to /output) and prints it to stdout.
 """
 
 import os
-import stat
 import sys
 
-LINE = (
-    "You said no more dependencies, so just one that removes them: "
-    "it brings 214 of its own, but they're only passing through."
+ENTRY = (
+    "Just one more: it pads a string to 12 characters, "
+    "so I never have to type padStart(12) like an animal."
 )
 
+MAX_CHARS = 200
 
-def output_dir() -> str:
-    """Return the directory the entry file should be written to."""
-    configured = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if configured:
-        return configured
-    if os.path.isdir("/output") or os.access("/", os.W_OK):
-        return "/output"
-    return os.getcwd()
+
+def validate(entry: str) -> None:
+    if "\n" in entry or "\r" in entry:
+        raise ValueError("entry must be exactly one line")
+    if not entry.strip():
+        raise ValueError("entry must not be empty")
+    char_count = len(entry)
+    byte_count = len(entry.encode("utf-8"))
+    if char_count > MAX_CHARS:
+        raise ValueError(f"entry is {char_count} characters, over the {MAX_CHARS} gate")
+    if byte_count > MAX_CHARS:
+        raise ValueError(f"entry is {byte_count} bytes, over the {MAX_CHARS} gate")
 
 
 def main() -> int:
-    directory = output_dir()
-    os.makedirs(directory, exist_ok=True)
-    path = os.path.join(directory, "entry.txt")
-    with open(path, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(LINE + "\n")
-    os.chmod(path, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
-    print(LINE)
+    validate(ENTRY)
+    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+    os.makedirs(output_dir, exist_ok=True)
+    output_path = os.path.join(output_dir, "entry.txt")
+    fd = os.open(output_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
+    try:
+        os.fchmod(fd, 0o644)
+        os.write(fd, (ENTRY + "\n").encode("utf-8"))
+    finally:
+        os.close(fd)
+    print(ENTRY)
     return 0
 
 
