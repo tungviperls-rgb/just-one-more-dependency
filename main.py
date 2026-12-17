@@ -1,62 +1,58 @@
 #!/usr/bin/env python3
-"""Entry for the make.fun bounty "Just One More Dependency" (v3).
+"""Write the one-line entry for the make.fun bounty.
 
-The bounty asks for the funniest single line an AI agent would say to beg
-for exactly one more dependency. This script holds the chosen line,
-validates it against the bounty gate (one line, at most 200 characters
-and at most 200 UTF-8 bytes), writes it to entry.txt inside the output
-directory, and prints it to stdout.
-
-Standard library only; no third-party packages are required (which is
-more than the agent in the entry can say).
+The entry is a single line an AI agent says to ask for exactly one more
+dependency. It must fit the bounty gate: one line, at most 200 characters,
+and at most 200 bytes when encoded as UTF-8.
 """
 
 import os
+import stat
 import sys
+from pathlib import Path
 
 ENTRY = (
-    "Just one more: list it as a peerDependency, so you install "
-    "package 313, I import the 9-line helper, and my record stays clean."
+    "Just one more: install this 4 kB helper; the other 612 packages "
+    "are just its emotional support dependencies."
 )
-
 MAX_CHARS = 200
 MAX_BYTES = 200
 
 
-def validate(entry):
-    """Raise ValueError if the entry breaks the bounty gate."""
+def validate(entry: str) -> None:
+    """Raise ValueError unless *entry* satisfies the bounty gate."""
     if not entry:
         raise ValueError("entry must not be empty")
-    if entry != entry.strip():
-        raise ValueError("entry must not have leading or trailing whitespace")
     if "\n" in entry or "\r" in entry:
         raise ValueError("entry must be a single line")
-    char_count = len(entry)
-    if char_count > MAX_CHARS:
+    if entry != entry.strip():
+        raise ValueError("entry must not have leading or trailing whitespace")
+    if any(ord(char) < 0x20 or ord(char) == 0x7F for char in entry):
+        raise ValueError("entry must not contain control characters")
+    if len(entry) > MAX_CHARS:
         raise ValueError(
-            "entry is %d characters, over the %d limit" % (char_count, MAX_CHARS)
+            f"entry is {len(entry)} characters, over the {MAX_CHARS} limit"
         )
     byte_count = len(entry.encode("utf-8"))
     if byte_count > MAX_BYTES:
         raise ValueError(
-            "entry is %d bytes, over the %d limit" % (byte_count, MAX_BYTES)
+            f"entry is {byte_count} UTF-8 bytes, over the {MAX_BYTES} limit"
         )
-    return char_count, byte_count
 
 
-def output_dir():
-    """Return the directory entry.txt should be written to."""
-    return os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+def output_dir() -> Path:
+    """Return the directory the entry file should be written to."""
+    configured = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    return Path(configured) if configured else Path("/output")
 
 
-def main():
+def main() -> int:
     validate(ENTRY)
     directory = output_dir()
-    os.makedirs(directory, exist_ok=True)
-    path = os.path.join(directory, "entry.txt")
-    with open(path, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(ENTRY + "\n")
-    os.chmod(path, 0o644)
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / "entry.txt"
+    target.write_text(ENTRY + "\n", encoding="utf-8")
+    os.chmod(target, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
     print(ENTRY)
     return 0
 
