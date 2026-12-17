@@ -8,7 +8,7 @@
 
 > Just one more build tool: nine platform binaries, eight for computers we'll never own.
 
-86 characters, 86 bytes (gate: 1-200 characters and at most 200 bytes).
+One line, 86 characters, 86 bytes (gate: 1-200 characters and at most 200 bytes).
 
 ## Run
 
